@@ -14,3 +14,18 @@ def test_creates_a_group(tmp_path, monkeypatch):
     )
     assert response.status_code == 201
     assert response.json()["name"] == "Friday dinner"
+
+
+def test_rejects_blank_name_and_stores_apostrophe(tmp_path, monkeypatch):
+    monkeypatch.setenv("SPLITBILL_DB", os.path.join(tmp_path, "test.db"))
+    client = TestClient(create_app())
+
+    blank = client.post("/groups", json={"name": " ", "participants": ["Asha"]})
+    assert blank.status_code in (400, 422)
+
+    apostrophe = client.post(
+        "/groups",
+        json={"name": "Dinner", "participants": ["O'Brien", "Asha"]},
+    )
+    assert apostrophe.status_code == 201
+    assert apostrophe.json()["participants"] == ["O'Brien", "Asha"]

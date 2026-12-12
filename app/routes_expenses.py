@@ -17,7 +17,7 @@ def _check_expense(payload, members):
     payer = payload.get("payer")
     if not isinstance(payer, str) or not payer.strip():
         raise ValueError("payer")
-    payer = payer.strip()
+    payer = payer
     if payer not in members:
         raise ValueError("payer")
     raw_amount = payload.get("amount")
@@ -28,17 +28,17 @@ def _check_expense(payload, members):
     if not isinstance(description, str):
         raise ValueError("description")
     chosen = payload.get("participants")
-    if chosen is None:
+    if chosen is None or chosen == []:
         chosen = list(members)
-    if not isinstance(chosen, list) or len(chosen) == 0:
+    if not isinstance(chosen, list):
         raise ValueError("participants")
     cleaned = []
     for person in chosen:
-        if not isinstance(person, str) or person.strip() not in members:
+        if not isinstance(person, str) or person not in members:
             raise ValueError("participant")
-        if person.strip() in cleaned:
+        if person in cleaned:
             raise ValueError("duplicate")
-        cleaned.append(person.strip())
+        cleaned.append(person)
     return payer, f"{amount:.2f}", description.strip(), cleaned
 
 

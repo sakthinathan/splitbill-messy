@@ -6,21 +6,26 @@ def balances_for(expenses, members):
     for expense in expenses:
         amount = round_rupees(expense["amount"])
         participants = expense["participants"] or list(members)
-        share = round(amount / len(participants), 2)
         balances[expense["payer"]] = round(balances[expense["payer"]] + amount, 2)
-        for person in participants:
-            balances[person] = round(balances[person] - share, 2)
+        if float(amount).is_integer():
+            whole = int(amount)
+            base, leftovers = divmod(whole, len(participants))
+            for index, person in enumerate(participants):
+                share = base + (1 if index < leftovers else 0)
+                balances[person] = round(balances[person] - share, 2)
+        else:
+            paise = round(amount * 100)
+            base, leftovers = divmod(paise, len(participants))
+            for index, person in enumerate(participants):
+                share = round((base + (1 if index < leftovers else 0)) / 100, 2)
+                balances[person] = round(balances[person] - share, 2)
     return balances
 
 
 def settle(expenses, members):
     balances = balances_for(expenses, members)
-    debtors = sorted(
-        ((round(-amount, 2), name) for name, amount in balances.items() if amount < -0.001)
-    )
-    creditors = sorted(
-        ((round(amount, 2), name) for name, amount in balances.items() if amount > 0.001)
-    )
+    debtors = [(round(-balances[name], 2), name) for name in members if balances[name] < -0.001]
+    creditors = [(round(balances[name], 2), name) for name in members if balances[name] > 0.001]
     transfers = []
     i = 0
     j = 0
