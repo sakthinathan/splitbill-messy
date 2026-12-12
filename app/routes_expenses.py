@@ -14,32 +14,51 @@ router = APIRouter()
 def _check_expense(payload, members):
     if not isinstance(payload, dict):
         raise ValueError("body")
+    payer = _check_payer(payload, members)
+    amount = _check_amount(payload)
+    description = _check_description(payload)
+    participants = _check_participants(payload, members)
+    return payer, f"{amount:.2f}", description, participants
+
+
+def _check_payer(payload, members):
     payer = payload.get("payer")
     if not isinstance(payer, str) or not payer.strip():
         raise ValueError("payer")
-    payer = payer
+    payer = payer.strip()
     if payer not in members:
         raise ValueError("payer")
-    raw_amount = payload.get("amount")
-    amount = to_float(raw_amount)
-    if amount <= 0:
-        raise ValueError("amount")
+    return payer
+
+
+def _check_amount(payload):
+    return to_float(payload.get("amount"))
+
+
+def _check_description(payload):
     description = payload.get("description") or ""
     if not isinstance(description, str):
         raise ValueError("description")
+    return description.strip()
+
+
+def _check_participants(payload, members):
     chosen = payload.get("participants")
-    if chosen is None or chosen == []:
+    if chosen is None:
         chosen = list(members)
     if not isinstance(chosen, list):
         raise ValueError("participants")
+    if not chosen:
+        raise ValueError("participants")
     cleaned = []
     for person in chosen:
-        if not isinstance(person, str) or person not in members:
+        if not isinstance(person, str) or person.strip() not in members:
             raise ValueError("participant")
+        person = person.strip()
         if person in cleaned:
             raise ValueError("duplicate")
         cleaned.append(person)
-    return payer, f"{amount:.2f}", description.strip(), cleaned
+    return cleaned
 
 
 @router.post("/groups/{group_id}/expenses")

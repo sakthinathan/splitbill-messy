@@ -83,3 +83,35 @@ def test_missing_group_unknown_payer_and_bad_amount(tmp_path, monkeypatch):
         json={"payer": "Asha", "amount": "not-money", "description": "cab"},
     )
     assert bad.status_code in (400, 422)
+
+
+def test_summary_missing_group_and_empty_participant_list(tmp_path, monkeypatch):
+    monkeypatch.setenv("SPLITBILL_DB", os.path.join(tmp_path, "test.db"))
+    client = TestClient(create_app())
+
+    assert client.get("/groups/999/summary").status_code == 404
+    created = client.post(
+        "/groups",
+        json={"name": "Trip", "participants": ["Asha"]},
+    )
+    group_id = created.json()["id"]
+    response = client.post(
+        f"/groups/{group_id}/expenses",
+        json={"payer": "Asha", "amount": "10.00", "description": "cab",
+              "participants": []},
+    )
+    assert response.status_code in (400, 422)
+
+    summary = client.post(
+        f"/groups/{group_id}/expenses",
+        json={"payer": "Asha", "amount": "10.00", "description": "cab"},
+    )
+    assert summary.status_code == 201
+    settled = client.get(f"/groups/{group_id}/summary")
+    assert settled.status_code == 200
+
+    missing_expense = client.post(
+        "/groups/999/expenses",
+        json={"payer": "Asha", "amount": "10.00", "description": "cab"},
+    )
+    assert missing_expense.status_code == 404

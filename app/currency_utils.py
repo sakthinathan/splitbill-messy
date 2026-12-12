@@ -1,5 +1,5 @@
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 
 def to_float(value):
@@ -8,10 +8,7 @@ def to_float(value):
     value = value.strip()
     if not re.fullmatch(r"\d+\.\d{2}", value):
         raise ValueError("amount")
-    try:
-        amount = Decimal(value)
-    except InvalidOperation:
-        raise ValueError("amount")
+    amount = Decimal(value)
     if amount <= 0:
         raise ValueError("amount")
     return float(amount)
@@ -19,9 +16,10 @@ def to_float(value):
 
 def round_rupees(value):
     if isinstance(value, str):
-        if not re.fullmatch(r"\d+\.\d{2}", value.strip()):
+        stripped = value.strip()
+        if not re.fullmatch(r"\d+\.\d{2}", stripped):
             raise ValueError("amount")
-        return round(float(Decimal(value.strip())), 2)
+        return round(float(Decimal(stripped)), 2)
     return round(float(value), 2)
 
 

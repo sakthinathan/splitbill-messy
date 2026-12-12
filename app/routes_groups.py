@@ -21,6 +21,7 @@ def _require_name(payload):
     for person in people:
         if not isinstance(person, str) or not person.strip():
             raise ValueError("participant")
+        person = person.strip()
         if person in cleaned:
             raise ValueError("duplicate")
         cleaned.append(person)

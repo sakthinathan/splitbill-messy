@@ -1,10 +1,10 @@
-import os
 import sqlite3
+
+from app.config import database_path
 
 
 def get_conn():
-    path = os.getenv("SPLITBILL_DB", os.getenv("DB_PATH", "splitbill.db"))
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(database_path())
     conn.row_factory = sqlite3.Row
     conn.execute(
         """CREATE TABLE IF NOT EXISTS groups (
@@ -62,7 +62,11 @@ def get_group(group_id):
         "SELECT name FROM members WHERE group_id = ? ORDER BY position",
         (group_id,),
     ).fetchall()
-    result = {"id": row["id"], "name": row["name"], "participants": [item["name"] for item in members]}
+    result = {
+        "id": row["id"],
+        "name": row["name"],
+        "participants": [item["name"] for item in members],
+    }
     conn.close()
     return result
 
